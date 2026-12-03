@@ -6,8 +6,28 @@ Comprueba si hay **línea de vista** (y despeje de la 1ª zona de Fresnel) entre
 - **ICGC, 1 m** (LiDAR 2021-2023 o correlación anual) en Cataluña.
 - **IGN, 5 m** en el resto de España.
 
-Tiene dos interfaces: un **visor web 3D** (buscador, puntos sobre el mapa, corredor 3D con la
-ortofoto, zona de Fresnel y perfil) y una **CLI**.
+Tiene dos interfaces: un **visor 3D** (buscador, puntos sobre el mapa, corredor 3D con la
+ortofoto, zona de Fresnel y perfil), como aplicación de escritorio o servido por el paquete de
+Python, y una **CLI**.
+
+## Aplicación de escritorio
+
+Descarga la última versión:
+
+- [macOS, Apple Silicon (M1 o posterior)](https://github.com/singular-group/linkcalculator/releases/latest/download/linkcalculator-mac-arm64.dmg)
+- [macOS, Intel](https://github.com/singular-group/linkcalculator/releases/latest/download/linkcalculator-mac-x64.dmg)
+- [Windows](https://github.com/singular-group/linkcalculator/releases/latest/download/linkcalculator-windows.exe)
+- [Linux (AppImage)](https://github.com/singular-group/linkcalculator/releases/latest/download/linkcalculator-linux.AppImage)
+
+La app no está firmada por Apple ni por Microsoft, así que el sistema avisa la primera vez:
+
+- **macOS**: arrastra la app a Aplicaciones y ábrela; cuando diga que no se puede abrir, ve a
+  *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir igualmente**.
+- **Windows**: en el aviso de SmartScreen, **Más información → Ejecutar de todas formas**.
+- **Linux**: `chmod +x linkcalculator-linux.AppImage` y ejecútalo.
+
+El código de la app está en `desktop/` (`npm start` para arrancarla desde el repo, `npm test`
+para sus tests). Cada merge a `main` que la cambia publica una release `desktop-<x.y.z.N>`.
 
 ## Instalación
 
@@ -26,6 +46,8 @@ linkcalculator serve            # http://localhost:8000
 linkcalculator serve --host 0.0.0.0 --port 8080   # accesible desde la red
 ```
 
+- Usa siempre el **MDS de 1 m del ICGC** (correlación, la más reciente) y su MDT LiDAR: solo
+  cubre Cataluña. La CLI mantiene las demás fuentes (`--source`, `--icgc-dataset`).
 - **Buscar** una dirección o lugar (geocodificador del ICGC) o escribir `lat,lon`, y poner el resultado como A o B.
 - **Clic en el mapa** para colocar A y luego B; los marcadores se pueden arrastrar. El botón de mira junto a cada punto lo recoloca.
 - Al poner un punto se muestran la altura de superficie, la del terreno y la del objeto o edificio que hay debajo.
@@ -109,7 +131,6 @@ Las alturas son ortométricas (sobre el nivel del mar). Las coordenadas de entra
 - **Muestreo.** En enlaces largos el paso del perfil crece (se avisa); obstáculos estrechos podrían
   quedar entre muestras. El corredor 3D también se submuestrea por encima de 1,5 M de celdas.
 - No modela difracción, pérdidas por vegetación ni reflexiones; solo geometría.
-- El buscador es el del ICGC (Cataluña). Fuera de Cataluña, introduce `lat,lon` o haz clic en el mapa.
 - El visor carga three.js y Leaflet desde CDN (jsdelivr, unpkg): necesita internet en el navegador.
 
 ## Desarrollo

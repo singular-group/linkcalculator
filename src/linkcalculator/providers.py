@@ -217,7 +217,10 @@ def make_provider(source: str, a: Point, b: Point, icgc_dataset: str = "lidar") 
     if source == "ign":
         return IgnProvider()
     if source == "icgc":
-        return IcgcProvider(icgc_dataset)
+        icgc = IcgcProvider(icgc_dataset)
+        if not icgc.covers([a, b]):
+            raise ProviderError("Fuera de la cobertura del ICGC: el modelo de 1 m solo cubre Cataluña.")
+        return icgc
     if source != "auto":
         raise ValueError(f"Fuente desconocida: {source}")
     icgc = IcgcProvider(icgc_dataset)

@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 1) => (v == null || Number.isNaN(v) ? '—' : Number(v).toFixed(d));
+// Always the ICGC 1 m photogrammetric surface model, the most recent one.
+const SOURCE = { source: 'icgc', dataset: 'correlacio' };
 const COLORS = { a: '#0969da', b: '#8250df', ok: '#1a7f37', bad: '#cf222e' };
 
 // ---------------------------------------------------------------------------
@@ -101,7 +103,7 @@ async function pointInfo(k) {
   const el = $(`${k}-info`);
   el.textContent = '…';
   try {
-    const q = new URLSearchParams({ p: `${ll.lat},${ll.lng}`, source: $('source').value, dataset: $('dataset').value });
+    const q = new URLSearchParams({ p: `${ll.lat},${ll.lng}`, ...SOURCE });
     const r = await (await fetch(`/api/point?${q}`)).json();
     if (r.error) throw new Error(r.error);
     if (state[k] !== ll) return;
@@ -175,8 +177,8 @@ function params() {
     a: `${state.a.lat.toFixed(7)},${state.a.lng.toFixed(7)}`,
     b: `${state.b.lat.toFixed(7)},${state.b.lng.toFixed(7)}`,
     h1: $('h1').value, h2: $('h2').value, ref: $('ref').value, freq: $('freq').value,
-    fresnel: (+$('fresnel').value / 100).toString(), k: $('k').value, source: $('source').value,
-    dataset: $('dataset').value, width: $('width').value,
+    fresnel: (+$('fresnel').value / 100).toString(), k: $('k').value, ...SOURCE,
+    width: $('width').value,
   };
 }
 
@@ -648,7 +650,7 @@ pc.addEventListener('click', () => { if (profileCursor != null) focusDistance(st
 // ---------------------------------------------------------------------------
 (function restore() {
   const h = new URLSearchParams(location.hash.slice(1));
-  for (const k of ['h1', 'h2', 'ref', 'freq', 'k', 'source', 'dataset', 'width']) if (h.get(k)) $(k).value = h.get(k);
+  for (const k of ['h1', 'h2', 'ref', 'freq', 'k', 'width']) if (h.get(k)) $(k).value = h.get(k);
   if (h.get('fresnel')) $('fresnel').value = Math.round(+h.get('fresnel') * 100);
   const a = h.get('a') && parseLatLon(h.get('a')), b = h.get('b') && parseLatLon(h.get('b'));
   if (a) setPoint('a', a);
