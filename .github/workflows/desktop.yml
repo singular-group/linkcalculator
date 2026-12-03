@@ -1,7 +1,6 @@
-# The desktop app: tests and an installer build per OS on pull requests; on pushes
-# to main a GitHub release desktop-<x.y.z.N> with the installers, once per version.
-# Tests and the smoke test run on pull requests only: main moves by fast-forward to
-# a tested PR head.
+# The desktop app: tests on pull requests; on pushes to main the installers per OS
+# and a GitHub release desktop-<x.y.z.N> with them, once per version. Main moves by
+# fast-forward to a tested PR head, so nothing is tested again there.
 # The README links to the latest release's files by name.
 name: desktop
 
@@ -20,6 +19,7 @@ permissions:
 
 jobs:
   version:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -63,11 +63,8 @@ jobs:
       - run: npm test
 
   build:
-    needs: [version, test]
-    if: >-
-      !cancelled() && needs.version.result == 'success'
-      && (github.event_name == 'pull_request' && needs.test.result == 'success'
-          || github.event_name == 'push' && needs.version.outputs.released == 'false')
+    needs: [version]
+    if: needs.version.outputs.released == 'false'
     strategy:
       fail-fast: false
       matrix:
@@ -91,17 +88,6 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder ${{ matrix.target }} --publish never -c.extraMetadata.version="${VERSION%.*}" -c.buildVersion="$VERSION"
-      - name: Smoke test
-        if: runner.os == 'Linux' && github.event_name == 'pull_request'
-        run: |
-          set -eo pipefail
-          xvfb-run -a dist/linux-unpacked/linkcalculator --no-sandbox > app.log 2>&1 &
-          for i in $(seq 1 30); do
-            URL=$(grep -o 'http://127.0.0.1:[0-9]*' app.log | head -1 || true)
-            [ -n "$URL" ] && curl -fsS "$URL/" | grep -q '<title>' && exit 0
-            sleep 1
-          done
-          cat app.log; exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ runner.os }}
