@@ -27,7 +27,7 @@ La app no está firmada por Apple ni por Microsoft, así que el sistema avisa la
 - **Linux**: `chmod +x linkcalculator-linux.AppImage` y ejecútalo.
 
 El código de la app está en `desktop/` (`npm start` para arrancarla desde el repo, `npm test`
-para sus tests). Cada merge a `main` que la cambia publica una release `desktop-<x.y.z.N>`.
+para sus tests). Cada merge a `main` que la cambia publica una release `linkcalculator-<x.y.z.N>`.
 
 ## Instalación
 

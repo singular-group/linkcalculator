@@ -1,5 +1,5 @@
 # The desktop app: tests on pull requests; on pushes to main the installers per OS
-# and a GitHub release desktop-<x.y.z.N> with them, once per version. Main moves by
+# and a GitHub release linkcalculator-<x.y.z.N> with them, once per version. Main moves by
 # fast-forward to a tested PR head, so nothing is tested again there.
 # The README links to the latest release's files by name.
 name: desktop
@@ -45,7 +45,7 @@ jobs:
           echo "app version $VERSION, from $(git log -1 --format='%h %s' "$APP_COMMIT")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # Published releases are never rebuilt.
-          if gh release view "desktop-$VERSION" >/dev/null 2>&1; then echo "released=true" >> "$GITHUB_OUTPUT"; else echo "released=false" >> "$GITHUB_OUTPUT"; fi
+          if gh release view "linkcalculator-$VERSION" >/dev/null 2>&1; then echo "released=true" >> "$GITHUB_OUTPUT"; else echo "released=false" >> "$GITHUB_OUTPUT"; fi
 
   test:
     if: github.event_name == 'pull_request'
@@ -114,5 +114,5 @@ jobs:
         run: |
           set -eo pipefail
           ls -la dist
-          gh release create "desktop-$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "linkcalculator-$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "linkcalculator $VERSION" --notes "Aplicación de escritorio, versión $VERSION." --latest
