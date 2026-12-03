@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linkcalculator · línea de vista 3D</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside id="side">
+  <header><h1>linkcalculator</h1><span class="sub">Línea de vista con MDS ICGC 1 m / IGN 5 m</span></header>
+
+  <section class="search">
+    <input id="q" type="search" placeholder="Buscar dirección, lugar… o lat,lon" autocomplete="off">
+    <ul id="results"></ul>
+  </section>
+
+  <section class="points">
+    <div class="pt" data-k="a">
+      <div class="pt-head"><span class="badge a">A</span><input class="coord" id="a" placeholder="lat,lon — clic en el mapa"><button class="pick" data-k="a" title="Colocar A con el siguiente clic en el mapa"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
+      <div class="pt-row"><label>Antena <input id="h1" type="number" value="3" step="0.5"> m</label><span class="info" id="a-info"></span></div>
+    </div>
+    <div class="pt" data-k="b">
+      <div class="pt-head"><span class="badge b">B</span><input class="coord" id="b" placeholder="lat,lon — clic en el mapa"><button class="pick" data-k="b" title="Colocar B con el siguiente clic en el mapa"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
+      <div class="pt-row"><label>Antena <input id="h2" type="number" value="3" step="0.5"> m</label><span class="info" id="b-info"></span></div>
+    </div>
+    <button id="swap" class="link">⇅ intercambiar</button>
+  </section>
+
+  <details class="params">
+    <summary>Parámetros</summary>
+    <label>Altura medida desde
+      <select id="ref">
+        <option value="surface">superficie (tejado, copa…)</option>
+        <option value="ground">terreno (MDT)</option>
+        <option value="abs">altitud absoluta</option>
+      </select></label>
+    <label>Frecuencia (MHz) <input id="freq" type="number" value="5800"></label>
+    <label>Zona Fresnel libre (%) <input id="fresnel" type="number" value="60" min="0" max="100"></label>
+    <label>Factor k <input id="k" type="number" value="1.333" step="0.01"></label>
+    <label>Fuente
+      <select id="source">
+        <option value="auto">auto (ICGC en Cataluña, si no IGN)</option>
+        <option value="icgc">ICGC 1 m</option>
+        <option value="ign">IGN 5 m</option>
+      </select></label>
+    <label>MDS del ICGC
+      <select id="dataset">
+        <option value="lidar">LiDAR 2021-2023</option>
+        <option value="correlacio">Correlación (más reciente)</option>
+      </select></label>
+    <label>Ancho del corredor 3D (m) <input id="width" type="number" value="200" min="20" max="1000" step="20"></label>
+  </details>
+
+  <button id="go" class="primary" disabled>Calcular</button>
+  <div id="status"></div>
+  <section id="result" hidden></section>
+</aside>
+
+<main>
+  <div id="map"></div>
+  <div id="view3d">
+    <div id="three"></div>
+    <div class="overlay tl" id="hover"></div>
+    <div class="overlay tr">
+      <label>Exageración vertical <input id="exag" type="range" min="1" max="5" step="0.5" value="1"><span id="exag-v">1×</span></label>
+      <label><input type="checkbox" id="show-fresnel" checked> Fresnel</label>
+      <label><input type="checkbox" id="show-ortho" checked> Ortofoto</label>
+      <div class="cams"><button data-cam="a">Desde A</button><button data-cam="side">General</button><button data-cam="b">Desde B</button></div>
+    </div>
+    <div class="empty" id="empty3d">Coloca A y B y pulsa <b>Calcular</b> para ver el corredor en 3D</div>
+    <canvas id="profile"></canvas>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

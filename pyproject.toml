@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linkcalculator"
+version = "0.2.0"
+description = "Line-of-sight and Fresnel clearance between two points using IGN / ICGC Digital Surface Models (MDS)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+linkcalculator = "linkcalculator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+linkcalculator = ["web/*"]
