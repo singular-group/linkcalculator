@@ -28,11 +28,10 @@
       }
     ],
     "directories": {
-      "output": "dist",
-      "buildResources": "build"
+      "output": "dist"
     },
     "artifactName": "linkcalculator-${os}-${arch}.${ext}",
-    "afterPack": "build/adhoc-sign.js",
+    "afterPack": "scripts/adhoc-sign.js",
     "mac": {
       "target": [
         {
