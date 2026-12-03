@@ -1,5 +1,7 @@
 # The desktop app: tests and an installer build per OS on pull requests; on pushes
 # to main a GitHub release desktop-<x.y.z.N> with the installers, once per version.
+# Tests and the smoke test run on pull requests only: main moves by fast-forward to
+# a tested PR head.
 # The README links to the latest release's files by name.
 name: desktop
 
@@ -46,6 +48,7 @@ jobs:
           if gh release view "desktop-$VERSION" >/dev/null 2>&1; then echo "released=true" >> "$GITHUB_OUTPUT"; else echo "released=false" >> "$GITHUB_OUTPUT"; fi
 
   test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,7 +64,10 @@ jobs:
 
   build:
     needs: [version, test]
-    if: github.event_name == 'pull_request' || needs.version.outputs.released == 'false'
+    if: >-
+      !cancelled() && needs.version.result == 'success'
+      && (github.event_name == 'pull_request' && needs.test.result == 'success'
+          || github.event_name == 'push' && needs.version.outputs.released == 'false')
     strategy:
       fail-fast: false
       matrix:
@@ -86,7 +92,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder ${{ matrix.target }} --publish never -c.extraMetadata.version="${VERSION%.*}" -c.buildVersion="$VERSION"
       - name: Smoke test
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name == 'pull_request'
         run: |
           set -eo pipefail
           xvfb-run -a dist/linux-unpacked/linkcalculator --no-sandbox > app.log 2>&1 &
