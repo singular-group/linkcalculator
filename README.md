@@ -37,6 +37,15 @@ linkcalculator serve --host 0.0.0.0 --port 8080   # accesible desde la red
 - Cámaras «Desde A», «General» y «Desde B», exageración vertical y ortofoto o color por altura.
 - La URL guarda el enlace (`#a=…&b=…&h1=…`), así que se puede compartir.
 
+### Docker
+
+```bash
+docker run -p 8000:8000 ghcr.io/singular-group/linkcalculator   # http://localhost:8000
+```
+
+La imagen la publica CI en cada merge a `main` como `:<x.y.z.N>` (tag `x.y.z` más commits que
+cambian la imagen desde él) y `:latest`. La caché de tiles va a `/cache`.
+
 ## CLI
 
 ```bash
