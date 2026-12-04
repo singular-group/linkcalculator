@@ -1,8 +1,8 @@
-# The desktop app: tests on pull requests; on pushes to main the installers per OS
+# The Electron app: tests on pull requests; on pushes to main the installers per OS
 # and a GitHub release linkcalculator-<x.y.z.N> with them, once per version. Main moves by
 # fast-forward to a tested PR head, so nothing is tested again there.
 # The README links to the latest release's files by name.
-name: desktop
+name: electron
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: electron-${{ github.ref }}
   # Never cancel a release half-way.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -36,7 +36,7 @@ jobs:
           set -eo pipefail
           [ "$(git rev-parse --is-shallow-repository)" = "false" ] || { echo "ERROR: shallow clone — the commit count would be wrong (fetch-depth: 0)" >&2; exit 1; }
           # <x.y.z tag>.<commits since it>, counted at the last commit that changed the app.
-          APP_COMMIT=$(git log -1 --format=%H -- desktop src/linkcalculator/web ':(exclude)desktop/test')
+          APP_COMMIT=$(git log -1 --format=%H -- electron src/linkcalculator/web ':(exclude)electron/test')
           [ -n "$APP_COMMIT" ] || { echo "ERROR: no commit in this history touches the app sources" >&2; exit 1; }
           TAG=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --exclude '*.*.*.*' "$APP_COMMIT" 2>/dev/null) || {
             echo "ERROR: no x.y.z tag reachable from $APP_COMMIT" >&2; exit 1; }
@@ -53,7 +53,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop
+        working-directory: electron
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,7 +76,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop
+        working-directory: electron
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,9 +92,9 @@ jobs:
         with:
           name: ${{ runner.os }}
           path: |
-            desktop/dist/linkcalculator-*.dmg
-            desktop/dist/linkcalculator-*.exe
-            desktop/dist/linkcalculator-*.AppImage
+            electron/dist/linkcalculator-*.dmg
+            electron/dist/linkcalculator-*.exe
+            electron/dist/linkcalculator-*.AppImage
           if-no-files-found: error
 
   release:
@@ -115,4 +115,4 @@ jobs:
           set -eo pipefail
           ls -la dist
           gh release create "linkcalculator-$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "linkcalculator $VERSION" --notes "Aplicación de escritorio, versión $VERSION." --latest
+            --title "linkcalculator $VERSION" --notes "linkcalculator $VERSION." --latest

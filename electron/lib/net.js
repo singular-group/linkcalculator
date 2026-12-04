@@ -22,7 +22,7 @@ async function httpGet(url, { headers = {}, retries = 3, timeoutMs = 60000 } = {
     }
     await sleep(1500 * (attempt + 1));
   }
-  throw new ProviderError(`GET falló (${last}): ${url}`);
+  throw new ProviderError(`GET failed (${last}): ${url}`);
 }
 
 async function httpGetRange(url, start, length) {

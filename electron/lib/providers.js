@@ -1,7 +1,7 @@
 'use strict';
 // The elevation source: the ICGC 1 m Cloud-Optimized GeoTIFFs (EPSG:25831), read by
-// HTTP ranges. Surface: the yearly photogrammetric MDS, the most recent one;
-// terrain: the LiDAR MDT. They cover Catalonia only.
+// HTTP ranges. Surface: the yearly photogrammetric DSM, the most recent one;
+// terrain: the LiDAR DTM. They cover Catalonia only.
 
 const { CogReader } = require('./cog');
 const { ProviderError } = require('./net');
@@ -16,7 +16,7 @@ const nanToNull = (v) => (Number.isNaN(v) ? null : v);
 
 class IcgcProvider {
   constructor(opts = {}) {
-    this.description = 'ICGC MDS 1 m (correlación, última)';
+    this.description = 'ICGC DSM 1 m (correlation, latest)';
     this.resolution = 1.0;
     this.utmZone = 31;
     this.opts = opts;
@@ -58,7 +58,7 @@ class IcgcProvider {
 async function makeProvider(points, opts = {}) {
   const icgc = new IcgcProvider(opts);
   if (!(await icgc.covers(points)) || (await icgc.surface(points)).some((v) => v === null)) {
-    throw new ProviderError('Fuera de la cobertura del ICGC: el modelo de 1 m solo cubre Cataluña.');
+    throw new ProviderError('Outside ICGC coverage: the 1 m model covers Catalonia only.');
   }
   return icgc;
 }

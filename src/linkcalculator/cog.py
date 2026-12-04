@@ -61,7 +61,7 @@ class CogReader:
     def _read_header(self) -> None:
         head = http_get_range(self.url, 0, 65536)
         if head[:2] != b"II":
-            raise ProviderError("Solo se soportan TIFF little-endian")
+            raise ProviderError("Only little-endian TIFFs are supported")
         version = struct.unpack("<H", head[2:4])[0]
         big = version == 43
         self._big = big
@@ -112,14 +112,14 @@ class CogReader:
         while off:
             tags, off = read_ifd(off)
             if 322 not in tags:
-                raise ProviderError("El TIFF no está teselado (no es COG)")
+                raise ProviderError("The TIFF is not tiled (not a COG)")
             if not self.levels:
                 if value(tags, 258) != 32 or value(tags, 339) != 3:
-                    raise ProviderError("Se esperaba una banda float32")
+                    raise ProviderError("Expected one float32 band")
                 self.compression = value(tags, 259, 1)
                 self.predictor = value(tags, 317, 1)
                 if self.compression not in (1, 8, 32946) or self.predictor not in (1, 2, 3):
-                    raise ProviderError(f"Compresión/predictor no soportado: {self.compression}/{self.predictor}")
+                    raise ProviderError(f"Unsupported compression/predictor: {self.compression}/{self.predictor}")
                 self.pixel = value(tags, 33550)[:2]
                 tie = value(tags, 33922)
                 self.origin = (tie[3] - tie[0] * self.pixel[0], tie[4] + tie[1] * self.pixel[1])
@@ -132,7 +132,7 @@ class CogReader:
             cp, csz = array_pos(tags, 325)
             if op is None or cp is None:
                 if not self.levels:
-                    raise ProviderError("COG de un único tile: no soportado")
+                    raise ProviderError("Single-tile COG: not supported")
                 break  # remaining overviews are too small to matter
             w = value(tags, 256)
             self.levels.append(_Level(w, value(tags, 257), value(tags, 322), value(tags, 323),
@@ -221,7 +221,7 @@ class CogReader:
         tidx = np.where(inside, (row // lv.tile_h) * lv.tiles_across + col // lv.tile_w, -1)
         wanted = [int(t) for t in np.unique(tidx[inside])]
         if len(wanted) > 400:
-            raise ProviderError(f"Demasiados tiles ({len(wanted)}); reduce el área o aumenta el paso")
+            raise ProviderError(f"Too many tiles ({len(wanted)}); shorten the link or widen the step")
         with ThreadPoolExecutor(max_workers=6) as pool:
             tiles = dict(zip(wanted, pool.map(lambda t: self.tile(level, t), wanted)))
         for t, arr in tiles.items():

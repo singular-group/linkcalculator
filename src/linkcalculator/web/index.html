@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>linkcalculator · línea de vista 3D</title>
+<title>linkcalculator · 3D line of sight</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -15,40 +15,40 @@
 </head>
 <body>
 <aside id="side">
-  <header><h1>linkcalculator</h1><span class="sub">Línea de vista con MDS ICGC 1 m / IGN 5 m</span></header>
+  <header><h1>linkcalculator</h1><span class="sub">Line of sight over the ICGC 1 m surface model</span></header>
 
   <section class="search">
-    <input id="q" type="search" placeholder="Buscar dirección, lugar… o lat,lon" autocomplete="off">
+    <input id="q" type="search" placeholder="Search an address, a place… or lat,lon" autocomplete="off">
     <ul id="results"></ul>
   </section>
 
   <section class="points">
     <div class="pt" data-k="a">
-      <div class="pt-head"><span class="badge a">A</span><input class="coord" id="a" placeholder="lat,lon — clic en el mapa"><button class="pick" data-k="a" title="Colocar A con el siguiente clic en el mapa"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
-      <div class="pt-row"><label>Antena <input id="h1" type="number" value="3" step="0.5"> m</label><span class="info" id="a-info"></span></div>
+      <div class="pt-head"><span class="badge a">A</span><input class="coord" id="a" placeholder="lat,lon — click on the map"><button class="pick" data-k="a" title="Place A with the next click on the map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
+      <div class="pt-row"><label>Antenna <input id="h1" type="number" value="3" step="0.5"> m</label><span class="info" id="a-info"></span></div>
     </div>
     <div class="pt" data-k="b">
-      <div class="pt-head"><span class="badge b">B</span><input class="coord" id="b" placeholder="lat,lon — clic en el mapa"><button class="pick" data-k="b" title="Colocar B con el siguiente clic en el mapa"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
-      <div class="pt-row"><label>Antena <input id="h2" type="number" value="3" step="0.5"> m</label><span class="info" id="b-info"></span></div>
+      <div class="pt-head"><span class="badge b">B</span><input class="coord" id="b" placeholder="lat,lon — click on the map"><button class="pick" data-k="b" title="Place B with the next click on the map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></button></div>
+      <div class="pt-row"><label>Antenna <input id="h2" type="number" value="3" step="0.5"> m</label><span class="info" id="b-info"></span></div>
     </div>
-    <button id="swap" class="link">⇅ intercambiar</button>
+    <button id="swap" class="link">⇅ swap</button>
   </section>
 
   <details class="params">
-    <summary>Parámetros</summary>
-    <label>Altura medida desde
+    <summary>Parameters</summary>
+    <label>Height measured from
       <select id="ref">
-        <option value="surface">superficie (tejado, copa…)</option>
-        <option value="ground">terreno (MDT)</option>
-        <option value="abs">altitud absoluta</option>
+        <option value="surface">surface (roof, treetop…)</option>
+        <option value="ground">ground (DTM)</option>
+        <option value="abs">absolute altitude</option>
       </select></label>
-    <label>Frecuencia (MHz) <input id="freq" type="number" value="5800"></label>
-    <label>Zona Fresnel libre (%) <input id="fresnel" type="number" value="60" min="0" max="100"></label>
-    <label>Factor k <input id="k" type="number" value="1.333" step="0.01"></label>
-    <label>Ancho del corredor 3D (m) <input id="width" type="number" value="200" min="20" max="1000" step="20"></label>
+    <label>Frequency (MHz) <input id="freq" type="number" value="5800"></label>
+    <label>Clear Fresnel zone (%) <input id="fresnel" type="number" value="60" min="0" max="100"></label>
+    <label>k factor <input id="k" type="number" value="1.333" step="0.01"></label>
+    <label>3D corridor width (m) <input id="width" type="number" value="200" min="20" max="1000" step="20"></label>
   </details>
 
-  <button id="go" class="primary" disabled>Calcular</button>
+  <button id="go" class="primary" disabled>Compute</button>
   <div id="status"></div>
   <section id="result" hidden></section>
 </aside>
@@ -59,12 +59,12 @@
     <div id="three"></div>
     <div class="overlay tl" id="hover"></div>
     <div class="overlay tr">
-      <label>Exageración vertical <input id="exag" type="range" min="1" max="5" step="0.5" value="1"><span id="exag-v">1×</span></label>
+      <label>Vertical exaggeration <input id="exag" type="range" min="1" max="5" step="0.5" value="1"><span id="exag-v">1×</span></label>
       <label><input type="checkbox" id="show-fresnel" checked> Fresnel</label>
-      <label><input type="checkbox" id="show-ortho" checked> Ortofoto</label>
-      <div class="cams"><button data-cam="a">Desde A</button><button data-cam="side">General</button><button data-cam="b">Desde B</button></div>
+      <label><input type="checkbox" id="show-ortho" checked> Orthophoto</label>
+      <div class="cams"><button data-cam="a">From A</button><button data-cam="side">Overview</button><button data-cam="b">From B</button></div>
     </div>
-    <div class="empty" id="empty3d">Coloca A y B y pulsa <b>Calcular</b> para ver el corredor en 3D</div>
+    <div class="empty" id="empty3d">Place A and B and press <b>Compute</b> to see the corridor in 3D</div>
     <canvas id="profile"></canvas>
   </div>
 </main>

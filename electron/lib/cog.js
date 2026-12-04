@@ -24,7 +24,7 @@ function readScalar(buf, pos, typ) {
     case 12: return buf.readDoubleLE(pos);
     case 16: case 18: return Number(buf.readBigUInt64LE(pos));
     case 17: return Number(buf.readBigInt64LE(pos));
-    default: throw new ProviderError(`Tipo TIFF no soportado: ${typ}`);
+    default: throw new ProviderError(`Unsupported TIFF type: ${typ}`);
   }
 }
 
@@ -47,7 +47,7 @@ class CogReader {
 
   async readHeader() {
     const head = await this.fetchRange(this.url, 0, 65536);
-    if (head.toString('latin1', 0, 2) !== 'II') throw new ProviderError('Solo se soportan TIFF little-endian');
+    if (head.toString('latin1', 0, 2) !== 'II') throw new ProviderError('Only little-endian TIFFs are supported');
     const big = head.readUInt16LE(2) === 43;
     const ptr = (buf, pos) => (big ? Number(buf.readBigUInt64LE(pos)) : buf.readUInt32LE(pos));
     const bytesAt = async (pos, size) => (pos + size <= head.length ? head.subarray(pos, pos + size) : this.fetchRange(this.url, pos, size));
@@ -90,13 +90,13 @@ class CogReader {
     while (off) {
       const [tags, nxt] = await readIfd(off);
       off = nxt;
-      if (!tags.has(322)) throw new ProviderError('El TIFF no está teselado (no es COG)');
+      if (!tags.has(322)) throw new ProviderError('The TIFF is not tiled (not a COG)');
       if (!this.levels.length) {
-        if ((await value(tags, 258)) !== 32 || (await value(tags, 339)) !== 3) throw new ProviderError('Se esperaba una banda float32');
+        if ((await value(tags, 258)) !== 32 || (await value(tags, 339)) !== 3) throw new ProviderError('Expected one float32 band');
         this.compression = await value(tags, 259, 1);
         this.predictor = await value(tags, 317, 1);
         if (![1, 8, 32946].includes(this.compression) || ![1, 2, 3].includes(this.predictor)) {
-          throw new ProviderError(`Compresión/predictor no soportado: ${this.compression}/${this.predictor}`);
+          throw new ProviderError(`Unsupported compression/predictor: ${this.compression}/${this.predictor}`);
         }
         this.pixel = (await value(tags, 33550)).slice(0, 2);
         const tie = await value(tags, 33922);
@@ -110,7 +110,7 @@ class CogReader {
       const [op, osz] = arrayPos(tags, 324);
       const [cp, csz] = arrayPos(tags, 325);
       if (op === null || cp === null) {
-        if (!this.levels.length) throw new ProviderError('COG de un único tile: no soportado');
+        if (!this.levels.length) throw new ProviderError('Single-tile COG: not supported');
         break; // remaining overviews are too small to matter
       }
       const w = await value(tags, 256);
@@ -225,7 +225,7 @@ class CogReader {
       pix[i] = (row % lv.tileH) * lv.tileW + (col % lv.tileW);
       wanted.add(tidx[i]);
     }
-    if (wanted.size > 400) throw new ProviderError(`Demasiados tiles (${wanted.size}); reduce el área o aumenta el paso`);
+    if (wanted.size > 400) throw new ProviderError(`Too many tiles (${wanted.size}); shorten the link or widen the step`);
     const ids = [...wanted];
     const arrays = new Map((await pool(ids, 6, async (t) => [t, await this.tile(level, t)])));
     for (let i = 0; i < n; i++) if (tidx[i] >= 0) out[i] = arrays.get(tidx[i])[pix[i]];

@@ -44,7 +44,7 @@ def _num(v):
 def _point(text: str) -> tuple[float, float]:
     lat, lon = (float(x) for x in text.split(","))
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise ValueError(f"Coordenadas fuera de rango: {text}")
+        raise ValueError(f"Coordinates out of range: {text}")
     return lat, lon
 
 
@@ -62,7 +62,7 @@ def link_payload(q: dict[str, str]) -> dict:
     provider = make_provider(q.get("source", "auto"), a, b, q.get("dataset", "lidar"))
     res, warnings = compute_link(provider, req)
     if provider.fallback_reason:
-        warnings.insert(0, f"Usando IGN 5 m porque {provider.fallback_reason}.")
+        warnings.insert(0, f"Using IGN 5 m because {provider.fallback_reason}.")
     width = min(max(float(q.get("width", 200)), 20), 1000)
     cor = compute_corridor(provider, a, b, width)
 
@@ -181,17 +181,17 @@ class Handler(BaseHTTPRequestHandler):
             ext = "." + name.rsplit(".", 1)[-1]
             return self._send(200, res.read_bytes(), STATIC_TYPES.get(ext, "application/octet-stream"))
         except (KeyError, ValueError) as exc:
-            return self._json(400, {"error": f"Parámetros incorrectos: {exc}"})
+            return self._json(400, {"error": f"Invalid parameters: {exc}"})
         except ProviderError as exc:
             return self._json(502, {"error": str(exc)})
         except Exception as exc:  # noqa: BLE001
             traceback.print_exc()
-            return self._json(500, {"error": f"Error interno: {exc}"})
+            return self._json(500, {"error": f"Internal error: {exc}"})
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="linkcalculator serve", description="Visor web 3D de linkcalculator")
-    p.add_argument("--host", default="127.0.0.1", help="interfaz (def. 127.0.0.1; 0.0.0.0 para la red)")
+    p = argparse.ArgumentParser(prog="linkcalculator serve", description="linkcalculator 3D web viewer")
+    p.add_argument("--host", default="127.0.0.1", help="interface (default 127.0.0.1; 0.0.0.0 for the network)")
     p.add_argument("--port", type=int, default=8000)
     args = p.parse_args(argv)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)

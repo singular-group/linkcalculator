@@ -1,11 +1,11 @@
-"""Elevation sources: Digital Surface Models (MDS) and terrain models (MDT).
+"""Elevation sources: Digital Surface Models (DSM) and terrain models (DTM).
 
 ICGC - Cloud-Optimized GeoTIFFs on https://datacloud.icgc.cat (EPSG:25831, 1 m):
-       MDS ``model-superficies-lidar-catalunya-1m`` (LiDAR 2021-2023) or the yearly
+       DSM ``model-superficies-lidar-catalunya-1m`` (LiDAR 2021-2023) or the yearly
        photogrammetric ``model-superficies-correlacio-catalunya-1m-YYYY``;
-       MDT ``model-elevacions-terreny-lidar-catalunya-1m``. Read by HTTP ranges.
-IGN  - WCS 2.0.1 https://wcs-mds.idee.es/mds coverage ``mds05`` (MDS 5 m, first PNOA
-       LiDAR coverage), in EPSG:25830 tiles; MDT from
+       DTM ``model-elevacions-terreny-lidar-catalunya-1m``. Read by HTTP ranges.
+IGN  - WCS 2.0.1 https://wcs-mds.idee.es/mds coverage ``mds05`` (DSM 5 m, first PNOA
+       LiDAR coverage), in EPSG:25830 tiles; DTM from
        https://servicios.idee.es/wcs-inspire/mdt coverage ``Elevacion4258_5``.
 """
 
@@ -59,7 +59,7 @@ def parse_asc(payload: bytes | str) -> AscGrid:
     text = payload.decode("ascii", "replace") if isinstance(payload, bytes) else payload
     start = text.lower().find("ncols")
     if start < 0:
-        raise ProviderError(f"Respuesta WCS sin rejilla ASCII: {text[:300]!r}")
+        raise ProviderError(f"WCS response without an ASCII grid: {text[:300]!r}")
     lines = text[start:].splitlines()
     header: dict[str, float] = {}
     i = 0
@@ -74,7 +74,7 @@ def parse_asc(payload: bytes | str) -> AscGrid:
     dx = header.get("dx", header.get("cellsize"))
     dy = header.get("dy", header.get("cellsize"))
     if dx is None or dy is None:
-        raise ProviderError("Rejilla ASCII sin tamaño de celda")
+        raise ProviderError("ASCII grid without a cell size")
     xll = header.get("xllcorner", header.get("xllcenter", 0) - dx / 2)
     yll = header.get("yllcorner", header.get("yllcenter", 0) - dy / 2)
     values: list[float] = []
@@ -83,7 +83,7 @@ def parse_asc(payload: bytes | str) -> AscGrid:
             break
         values.extend(float(v) for v in line.split())
     if len(values) < ncols * nrows:
-        raise ProviderError(f"Rejilla incompleta: {len(values)} de {ncols * nrows} valores")
+        raise ProviderError(f"Incomplete grid: {len(values)} of {ncols * nrows} values")
     rows = [values[r * ncols:(r + 1) * ncols] for r in range(nrows)]
     return AscGrid(ncols, nrows, xll, yll, dx, dy, header.get("nodata_value"), rows)
 
@@ -131,16 +131,16 @@ class IcgcProvider(Provider):
     def __init__(self, dataset: str = "lidar"):
         if dataset in self.DATASETS:
             path = self.DATASETS[dataset]
-            label = {"lidar": "LiDAR 2021-2023", "correlacio": "correlación, última"}[dataset]
+            label = {"lidar": "LiDAR 2021-2023", "correlacio": "correlation, latest"}[dataset]
         elif re.fullmatch(r"correlacio-(20\d\d)", dataset):
             y = dataset.split("-")[1]
             path = f"model-superficies/tif_unzip/model-superficies-correlacio-catalunya-1m-{y}-{y}.tif"
-            label = f"correlación {y}"
+            label = f"correlation {y}"
         else:
-            raise ValueError(f"Dataset ICGC desconocido: {dataset} (lidar, correlacio, correlacio-AAAA)")
+            raise ValueError(f"Unknown ICGC dataset: {dataset} (lidar, correlacio, correlacio-YYYY)")
         self.dataset = dataset
         self.surface_url = f"{self.BASE}/{path}"
-        self.description = f"ICGC MDS 1 m ({label})"
+        self.description = f"ICGC DSM 1 m ({label})"
 
     @classmethod
     def _reader(cls, url: str):
@@ -165,7 +165,7 @@ class IcgcProvider(Provider):
 
 class IgnProvider(Provider):
     name = "ign"
-    description = "IGN MDS05 (5 m, 1ª cobertura LiDAR PNOA)"
+    description = "IGN MDS05 (5 m, 1st PNOA LiDAR coverage)"
     resolution_m = 5.0
     utm_zone = 30  # coverage is served in EPSG:25830 (extended zone for all Spain)
     MDS = "https://wcs-mds.idee.es/mds"
@@ -186,7 +186,7 @@ class IgnProvider(Provider):
         ty = np.floor(n / self.TILE_M).astype(np.int64)
         keys = sorted(set(zip(tx.tolist(), ty.tolist())))
         if len(keys) > 60:
-            raise ProviderError(f"Demasiados tiles IGN ({len(keys)}); reduce el área")
+            raise ProviderError(f"Too many IGN tiles ({len(keys)}); shorten the link")
 
         def fetch(key):
             x0, y0 = key[0] * self.TILE_M, key[1] * self.TILE_M
@@ -219,17 +219,17 @@ def make_provider(source: str, a: Point, b: Point, icgc_dataset: str = "lidar") 
     if source == "icgc":
         icgc = IcgcProvider(icgc_dataset)
         if not icgc.covers([a, b]):
-            raise ProviderError("Fuera de la cobertura del ICGC: el modelo de 1 m solo cubre Cataluña.")
+            raise ProviderError("Outside ICGC coverage: the 1 m model covers Catalonia only.")
         return icgc
     if source != "auto":
-        raise ValueError(f"Fuente desconocida: {source}")
+        raise ValueError(f"Unknown source: {source}")
     icgc = IcgcProvider(icgc_dataset)
     try:
         if icgc.covers([a, b]) and all(v is not None for v in icgc.surface([a, b])):
             return icgc
-        reason = "algún extremo está fuera de la cobertura del ICGC"
+        reason = "an end is outside ICGC coverage"
     except ProviderError as exc:
-        reason = f"ICGC no disponible ({exc})"
+        reason = f"ICGC unavailable ({exc})"
     ign = IgnProvider()
     ign.fallback_reason = reason
     return ign

@@ -15,15 +15,15 @@ const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
 const linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
 
 function parsePoint(text) {
-  if (typeof text !== 'string') throw new RangeError('falta un punto');
+  if (typeof text !== 'string') throw new RangeError('a point is missing');
   const [lat, lon] = text.split(',').map(Number);
-  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) throw new RangeError(`Coordenadas fuera de rango: ${text}`);
+  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) throw new RangeError(`Coordinates out of range: ${text}`);
   return [lat, lon];
 }
 
 function floatParam(q, k, dflt) {
   const v = q[k] === undefined ? dflt : Number(q[k]);
-  if (!Number.isFinite(v)) throw new RangeError(`${k} no es un número`);
+  if (!Number.isFinite(v)) throw new RangeError(`${k} is not a number`);
   return v;
 }
 
@@ -31,7 +31,7 @@ function pathGeometry(provider, a, b) {
   const [ea, na] = provider.toXy(...a);
   const [eb, nb] = provider.toXy(...b);
   const len = Math.hypot(eb - ea, nb - na);
-  if (len < 1) throw new ProviderError('Los dos puntos están a menos de 1 m');
+  if (len < 1) throw new ProviderError('The two points are less than 1 m apart');
   return { ea, na, u: [(eb - ea) / len, (nb - na) / len], len };
 }
 
@@ -41,7 +41,7 @@ async function computeLink(provider, req) {
   let step = req.step || provider.resolution;
   if (distance / step > req.maxSamples) {
     step = distance / req.maxSamples;
-    warnings.push(`Paso ampliado a ${step.toFixed(1)} m (> resolución ${provider.resolution.toFixed(0)} m): obstáculos más estrechos pueden no detectarse.`);
+    warnings.push(`Step widened to ${step.toFixed(1)} m (> ${provider.resolution.toFixed(0)} m resolution): narrower obstructions may go undetected.`);
   }
   const { ea, na, u, len } = pathGeometry(provider, req.a, req.b);
   const n = Math.max(1, Math.ceil(distance / step));
@@ -54,8 +54,8 @@ async function computeLink(provider, req) {
   if (req.ref === 'abs') base = [0, 0];
   else if (req.ref === 'surface') base = [surface[0], surface[surface.length - 1]];
   else if (req.ref === 'ground') base = await provider.ground([req.a, req.b]);
-  else throw new RangeError(`Referencia desconocida: ${req.ref}`);
-  if (base.some((v) => v === null)) throw new ProviderError("Sin dato de elevación en uno de los extremos; usa la referencia 'abs'.");
+  else throw new RangeError(`Unknown reference: ${req.ref}`);
+  if (base.some((v) => v === null)) throw new ProviderError("No elevation data at one of the ends; use the 'abs' reference.");
 
   const profile = f.map((fi, i) => {
     const [lat, lon] = fromUtm(e[i], nn[i], provider.utmZone);

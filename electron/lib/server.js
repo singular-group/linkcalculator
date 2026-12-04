@@ -29,10 +29,10 @@ function createServer(webDir, opts = {}) {
       if (!fs.existsSync(file)) return send(res, 404, 'not found', 'text/plain');
       return send(res, 200, fs.readFileSync(file), TYPES[path.extname(name)] || 'application/octet-stream');
     } catch (err) {
-      if (err instanceof RangeError) return json(res, 400, { error: `Parámetros incorrectos: ${err.message}` });
+      if (err instanceof RangeError) return json(res, 400, { error: `Invalid parameters: ${err.message}` });
       if (err instanceof ProviderError) return json(res, 502, { error: err.message });
       console.error(err);
-      return json(res, 500, { error: `Error interno: ${err.message}` });
+      return json(res, 500, { error: `Internal error: ${err.message}` });
     }
   });
 }

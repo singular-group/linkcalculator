@@ -1,5 +1,5 @@
 'use strict';
-// Desktop app: the viewer in a window, served by a local server whose requests to
+// Electron app: the viewer in a window, served by a local server whose requests to
 // the data sources run in Node, outside the browser's CORS rules.
 
 const { app, BrowserWindow, Menu, shell } = require('electron');

@@ -22,14 +22,14 @@ const icgc = (kind, ext) => L.tileLayer(
   `https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/${kind}/MON3857NW/{z}/{x}/{y}.${ext}`,
   { maxZoom: 20, maxNativeZoom: 19, attribution: '© <a href="https://www.icgc.cat">ICGC</a>' });
 const layers = {
-  'Ortofoto ICGC': icgc('orto', 'png'),
-  'Topográfico ICGC': icgc('topografic', 'png'),
+  'ICGC orthophoto': icgc('orto', 'png'),
+  'ICGC topographic': icgc('topografic', 'png'),
   'PNOA (IGN)': L.tileLayer.wms('https://www.ign.es/wms-inspire/pnoa-ma', {
     layers: 'OI.OrthoimageCoverage', format: 'image/jpeg', maxZoom: 20, attribution: '© IGN' }),
   'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap' }),
 };
-layers['Ortofoto ICGC'].addTo(map);
+layers['ICGC orthophoto'].addTo(map);
 L.control.layers(layers).addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
 
@@ -73,7 +73,7 @@ function setPicking(k) {
 
 map.on('click', (e) => {
   const k = state.picking || (!state.a ? 'a' : !state.b ? 'b' : null);
-  if (!k) { status('A y B ya están puestos: arrástralos o usa ⌖ para recolocarlos.'); return; }
+  if (!k) { status('A and B are already placed: drag them, or use ⌖ to place one again.'); return; }
   setPoint(k, e.latlng);
   if (state.picking) setPicking(null);
 });
@@ -82,7 +82,7 @@ document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', ()
 for (const k of ['a', 'b']) {
   $(k).addEventListener('change', () => {
     const p = parseLatLon($(k).value);
-    if (p) setPoint(k, p, { pan: true }); else status('Formato: lat,lon (p. ej. 41.3875,2.1700)', true);
+    if (p) setPoint(k, p, { pan: true }); else status('Format: lat,lon (e.g. 41.3875,2.1700)', true);
   });
 }
 $('swap').addEventListener('click', () => {
@@ -108,9 +108,9 @@ async function pointInfo(k) {
     if (r.error) throw new Error(r.error);
     if (state[k] !== ll) return;
     const obj = r.surface_m != null && r.ground_m != null ? r.surface_m - r.ground_m : null;
-    el.innerHTML = `sup. <b>${fmt(r.surface_m)}</b> · terr. ${fmt(r.ground_m)} m` +
-      (obj != null && obj > 1.5 ? `<br>objeto/edificio ${fmt(obj)} m` : '');
-  } catch (e) { el.textContent = 'sin dato'; }
+    el.innerHTML = `surface <b>${fmt(r.surface_m)}</b> · ground ${fmt(r.ground_m)} m` +
+      (obj != null && obj > 1.5 ? `<br>object/building ${fmt(obj)} m` : '');
+  } catch (e) { el.textContent = 'no data'; }
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ async function search(goFirst = false) {
   const coords = parseLatLon(text);
   let items = [];
   if (coords) {
-    items = [{ name: `${coords[0]}, ${coords[1]}`, sub: 'coordenadas', ll: coords }];
+    items = [{ name: `${coords[0]}, ${coords[1]}`, sub: 'coordinates', ll: coords }];
   } else {
     const seq = ++searchSeq;
     try {
@@ -145,16 +145,16 @@ async function search(goFirst = false) {
         ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]],
       }));
     } catch (e) {
-      ul.innerHTML = '<li>No se pudo consultar el buscador del ICGC</li>';
+      ul.innerHTML = '<li>Could not reach the ICGC geocoder</li>';
       return;
     }
   }
   ul.innerHTML = '';
-  if (!items.length) { ul.innerHTML = '<li>Sin resultados (el buscador cubre Cataluña; fuera, usa lat,lon)</li>'; return; }
+  if (!items.length) { ul.innerHTML = '<li>No results (the geocoder covers Catalonia; elsewhere, type lat,lon)</li>'; return; }
   for (const it of items) {
     const li = document.createElement('li');
     li.innerHTML = `<span class="name">${escapeHtml(it.name)}<small>${escapeHtml(it.sub || '')}</small></span>
-      <button class="a" title="Poner como A">A</button><button class="b" title="Poner como B">B</button>`;
+      <button class="a" title="Set as A">A</button><button class="b" title="Set as B">B</button>`;
     li.querySelector('.name').addEventListener('click', () => map.setView(it.ll, 18));
     li.querySelector('button.a').addEventListener('click', () => setPoint('a', it.ll, { pan: true }));
     li.querySelector('button.b').addEventListener('click', () => setPoint('b', it.ll, { pan: true }));
@@ -188,9 +188,9 @@ async function compute() {
   const p = params();
   history.replaceState(null, '', '#' + new URLSearchParams(p));
   $('go').disabled = true;
-  status('Descargando MDS y calculando…');
+  status('Downloading the surface model and computing…');
   $('empty3d').hidden = false;
-  $('empty3d').textContent = 'Cargando corredor 3D';
+  $('empty3d').textContent = 'Loading the 3D corridor';
   $('empty3d').classList.add('loading');
   const t0 = performance.now();
   try {
@@ -202,10 +202,10 @@ async function compute() {
     renderMap(data);
     build3d(data);
     drawProfile();
-    status(`Calculado en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    status(`Computed in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } catch (e) {
     status(e.message, true);
-    $('empty3d').textContent = 'No se pudo calcular';
+    $('empty3d').textContent = 'Could not compute';
   } finally {
     $('empty3d').classList.remove('loading');
     $('go').disabled = false;
@@ -219,23 +219,23 @@ function renderResult(d) {
   const el = $('result');
   el.hidden = false;
   el.innerHTML = `
-    <div class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✔ Hay línea de vista' : '✖ Sin línea de vista'}</div>
+    <div class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✔ Line of sight' : '✖ No line of sight'}</div>
     <dl class="kv">
-      <dt>Distancia</dt><dd>${(s.distance_m / 1000).toFixed(3)} km</dd>
-      <dt>Antenas (altitud)</dt><dd>A ${fmt(s.h1_abs_m)} m · B ${fmt(s.h2_abs_m)} m</dd>
-      <dt>Margen mínimo</dt><dd>${s.worst ? `${s.worst.clearance_m >= 0 ? '+' : ''}${fmt(s.worst.clearance_m)} m a ${fmt(s.worst.dist_m, 0)} m de A` : '—'}</dd>
+      <dt>Distance</dt><dd>${(s.distance_m / 1000).toFixed(3)} km</dd>
+      <dt>Antennas (altitude)</dt><dd>A ${fmt(s.h1_abs_m)} m · B ${fmt(s.h2_abs_m)} m</dd>
+      <dt>Minimum clearance</dt><dd>${s.worst ? `${s.worst.clearance_m >= 0 ? '+' : ''}${fmt(s.worst.clearance_m)} m at ${fmt(s.worst.dist_m, 0)} m from A` : '—'}</dd>
       <dt>Fresnel ${Math.round(s.fresnel_fraction * 100)}%</dt>
-      <dd class="fres ${s.fresnel_clear ? 'ok' : 'bad'}">${s.fresnel_clear ? 'libre' : 'invadida'}${frPct != null ? ` (peor ${frPct}% de F1)` : ''}</dd>
+      <dd class="fres ${s.fresnel_clear ? 'ok' : 'bad'}">${s.fresnel_clear ? 'clear' : 'obstructed'}${frPct != null ? ` (worst ${frPct}% of F1)` : ''}</dd>
       <dt>FSPL ${fmt(s.freq_hz / 1e6, 0)} MHz</dt><dd>${fmt(s.fspl_db)} dB</dd>
-      <dt>Muestras</dt><dd>${d.profile.dist.length}${s.missing ? ` (${s.missing} sin dato)` : ''}</dd>
+      <dt>Samples</dt><dd>${d.profile.dist.length}${s.missing ? ` (${s.missing} without data)` : ''}</dd>
     </dl>
-    ${(s.raise_for_los_m > 0 || s.raise_for_fresnel_m > 0) ? `<div class="raise">Subiendo <b>ambas</b> antenas:
-      +${fmt(s.raise_for_los_m)} m → línea de vista<br>+${fmt(s.raise_for_fresnel_m)} m → ${Math.round(s.fresnel_fraction * 100)}% de F1 libre</div>` : ''}
+    ${(s.raise_for_los_m > 0 || s.raise_for_fresnel_m > 0) ? `<div class="raise">Raising <b>both</b> antennas:
+      +${fmt(s.raise_for_los_m)} m → line of sight<br>+${fmt(s.raise_for_fresnel_m)} m → ${Math.round(s.fresnel_fraction * 100)}% of F1 clear</div>` : ''}
     ${d.warnings.map((w) => `<div class="warn">⚠ ${escapeHtml(w)}</div>`).join('')}
-    ${s.n_obstructions ? `<div style="margin-top:8px"><b>${s.n_obstructions}</b> obstáculos (por altura):</div><ul class="obs">${
-      s.obstructions.slice(0, 15).map((o, i) => `<li data-i="${i}"><span>${fmt(o.from_m, 0)}${o.to_m > o.from_m ? `–${fmt(o.to_m, 0)}` : ''} m de A</span><b>+${fmt(o.depth_m)} m</b></li>`).join('')
+    ${s.n_obstructions ? `<div style="margin-top:8px"><b>${s.n_obstructions}</b> obstructions (by height):</div><ul class="obs">${
+      s.obstructions.slice(0, 15).map((o, i) => `<li data-i="${i}"><span>${fmt(o.from_m, 0)}${o.to_m > o.from_m ? `–${fmt(o.to_m, 0)}` : ''} m from A</span><b>+${fmt(o.depth_m)} m</b></li>`).join('')
     }</ul>` : ''}
-    <div class="src">Fuente: ${escapeHtml(d.source)} · k=${fmt(s.k, 3)} · corredor ${d.corridor.n_along}×${d.corridor.n_cross} celdas (${fmt(d.corridor.step_along, 1)} m)</div>`;
+    <div class="src">Source: ${escapeHtml(d.source)} · k=${fmt(s.k, 3)} · corridor ${d.corridor.n_along}×${d.corridor.n_cross} cells (${fmt(d.corridor.step_along, 1)} m)</div>`;
   el.querySelectorAll('.obs li').forEach((li) => li.addEventListener('click', () => {
     const o = s.obstructions[+li.dataset.i];
     focusDistance(o.dist_m);
@@ -248,7 +248,7 @@ function renderMap(d) {
   obstacleLayer.clearLayers();
   for (const o of d.summary.obstructions) {
     L.circleMarker([o.lat, o.lon], { radius: 5, color: '#fff', weight: 1, fillColor: COLORS.bad, fillOpacity: 1 })
-      .bindTooltip(`${fmt(o.dist_m, 0)} m de A: sobresale ${fmt(o.depth_m)} m`)
+      .bindTooltip(`${fmt(o.dist_m, 0)} m from A: ${fmt(o.depth_m)} m above the line`)
       .addTo(obstacleLayer);
   }
   map.fitBounds(L.latLngBounds([state.a, state.b]).pad(0.15));
@@ -374,7 +374,7 @@ function build3d(d) {
     view.tex = tex;
     applyOrtho();
     requestRender();
-  }, undefined, () => status('No se pudo cargar la ortofoto; se colorea por altura.'));
+  }, undefined, () => status('Could not load the orthophoto; coloured by height.'));
 
   // Line of sight, drawn with the Earth's bulge subtracted (terrain stays flat).
   const n = p.dist.length;
@@ -532,7 +532,7 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (!hit) { $('hover').textContent = ''; return; }
   const h = hit.point.y / exag() + view.base;
   const d = hit.point.x / view.xScale;
-  $('hover').innerHTML = `${fmt(d, 0)} m de A · lateral ${fmt(-hit.point.z, 0)} m<br>altura MDS <b>${fmt(h)}</b> m`;
+  $('hover').innerHTML = `${fmt(d, 0)} m from A · lateral ${fmt(-hit.point.z, 0)} m<br>surface height <b>${fmt(h)}</b> m`;
   setCursor(d, false);
 });
 renderer.domElement.addEventListener('pointerleave', () => { $('hover').textContent = ''; });
@@ -628,7 +628,7 @@ function drawProfile() {
     g.strokeStyle = '#000'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, mt); g.lineTo(x, H - mb); g.stroke();
     const clear = p.surface[i] == null ? null : p.los[i] - p.surface[i] - p.bulge[i];
-    const txt = `${p.dist[i].toFixed(0)} m · MDS ${fmt(p.surface[i])} · línea ${fmt(p.los[i])} · margen ${clear == null ? '—' : (clear >= 0 ? '+' : '') + clear.toFixed(1)} m · F1 ${fmt(p.fresnel_r[i])} m`;
+    const txt = `${p.dist[i].toFixed(0)} m · surface ${fmt(p.surface[i])} · line ${fmt(p.los[i])} · clearance ${clear == null ? '—' : (clear >= 0 ? '+' : '') + clear.toFixed(1)} m · F1 ${fmt(p.fresnel_r[i])} m`;
     g.font = '12px system-ui';
     const w = g.measureText(txt).width + 12;
     const bx = Math.min(Math.max(x - w / 2, ml), W - mr - w);

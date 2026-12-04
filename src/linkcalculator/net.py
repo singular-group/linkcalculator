@@ -29,7 +29,7 @@ def http_get(url: str, timeout: float = 60, retries: int = 3, headers: dict | No
         except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
             last = exc
         time.sleep(1.5 * (attempt + 1))
-    raise ProviderError(f"GET falló ({last}): {url}")
+    raise ProviderError(f"GET failed ({last}): {url}")
 
 
 def http_get_range(url: str, start: int, length: int) -> bytes:
